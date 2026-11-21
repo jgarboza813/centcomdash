@@ -24,6 +24,10 @@ The temporary runtime may disappear during system cleanup; use your version mana
 permanent project runtime. For the built client, `npm run build && npm start`, then open
 http://127.0.0.1:3001. Close the dev servers first to free port 3001.
 
+After updating server code, stop and restart `npm start` as well as rebuilding the client.
+A browser refresh or client build does not reload a running production backend; new API
+routes can otherwise return 404 while the updated dashboard is already visible.
+
 ## Rules
 
 XL/L/M/S contribute 20/10/5/1 points. The score is completed points out of a fixed 100, with

@@ -77,3 +77,16 @@ These are synthetic fixture results, not a verification of personal historical r
 and rendered accessibility were checked; VoiceOver/NVDA and other browser/assistive-technology combinations
 were not manually tested. Another tab's correction appears on return/retry; no cross-tab push was added.
 Foreground checks and request deadlines are bounded, while browser-suspended background timers are not.
+
+
+## Local runtime recovery — 2026-11-21
+
+Diagnosed the reported Unavailable state against the running local service: GET /api/streaks
+returned 404 NOT_FOUND because the production backend process predated the feature. Saved
+records passed scoring-shape inspection. Built the current client, created an ignored SQLite
+backup, and gracefully restarted the confirmed repository backend with current source. The
+endpoint then returned HTTP 200 with valid derived current/best counts. Compared SHA-256
+fingerprints of complete logical database dumps before/after: all saved contents unchanged.
+No sync, source reads, finalization or history correction was performed. This was a runtime
+recovery; no application behavior or streak rules were changed. README now explicitly
+requires restarting the production backend after server-code updates.

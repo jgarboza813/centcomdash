@@ -49,8 +49,7 @@ file for backup. To restore, stop the server, keep a copy of the existing file, 
 it with your backup and restart. No backup is uploaded or sent anywhere. Schema startup refuses
 unknown versions or failed migrations instead of deleting history.
 
-This is a single-user local application. Authentication, public hosting, category
-breakdown, timeline, notes and insights are not implemented; their labeled areas retain
+This is a single-user local application. Authentication, public hosting, timeline, notes and insights are not implemented; their labeled areas retain
 the approved composition. Do not expose the server to a public network.
 
 ## Validation
@@ -96,7 +95,7 @@ each day. Tasks with no project, manual tasks and pre-feature saved tasks displa
 Refresh categories with Sync with Things; ordinary edits retain them, and past/finalized plans
 keep their saved project names. Scoring, weights and source completion authority are unchanged.
 Restart the repository Things launcher when upgrading: category-capable responses advertise
-X-Centcom-Categories: 1. Category charts, filtering and management remain follow-up work.
+X-Centcom-Categories: 1. Category filtering and management remain follow-up work; Points by Category is described below.
 
 ### Sort Today's Plan
 
@@ -131,3 +130,27 @@ guarantee. Reads have a 15-second deadline. Loading/unavailable are distinct fro
 previous values with Updating feedback, then marks them Stale on failure. Details include the as-of
 date and failure; Retry restores fresh data without blocking task controls. See
 [streak validation](specs/005-daily-streaks/validation.md) for fixture evidence and limitations.
+
+
+### Points by Category
+
+The donut and full legend show **planned points** for the selected displayed day, using the saved
+project labels beneath tasks. Every assigned point counts, completed or not. Category shares use
+actual planned points: Work 65 out of 96 displays 68%; a 120-point plan remains 120. These shares
+are separate from the day's completion score, which keeps its fixed 100-point budget.
+
+Manual, legacy and no-project tasks appear under Uncategorized / No project. Projects with the
+same name remain separate, with Project N of M annotations; a real project named Uncategorized
+is marked Project. Numbering includes zero-point project groups before hiding them, so changing
+points alone does not renumber the remaining entries. Identity determines stable colors across
+sorting, completion, point changes and reloads. Colors may repeat; full text and values identify groups.
+
+The panel follows visible drafts and existing Pending/Save failed feedback, and updates after
+accepted saves, explicit Things Sync, historical navigation and reload. History uses saved category
+snapshots. The panel adds no source reads, writes, filters or category management. Empty plans say
+No points planned; invalid category calculation shows unavailable without disabling task controls.
+Percentages are rounded and may not sum to 100%; segment sizes use unrounded proportions.
+
+For a production preview, run `npm run build` and refresh the dashboard. This client-only feature
+requires no migration or source-service restart. See [category validation](specs/006-points-by-category/validation.md)
+for executed fixture evidence and limitations.

@@ -1,3 +1,4 @@
+import { PointsByCategory } from "./components/PointsByCategory";
 import { useStreaks } from "./hooks/useStreaks";
 import { StreakSummary } from "./components/StreakSummary";
 import { SyncWithThings } from "./components/SyncWithThings";
@@ -331,7 +332,7 @@ export default function App() {
                     <p>Score exceeds 100% by {score - 100} points</p>
                   )}
                 </section>
-                <Future title="Points by Category" text="Category breakdown" />
+                <PointsByCategory tasks={e.plan.tasks} />
                 <section className="panel weight-guide">
                   <h2>Weight Guide</h2>
                   <div>

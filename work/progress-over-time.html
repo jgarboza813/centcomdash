@@ -1,0 +1,39 @@
+<style>
+  #centcom-progress-preview { padding: 12px; }
+  #centcom-progress-preview section { border: 1px solid #26313d; border-radius: 12px; padding: 16px; background: #0d131b; color: #ebf0f7; font: 14px system-ui, sans-serif; }
+  #centcom-progress-preview h2 { font: 600 16px system-ui, sans-serif; margin: 0 0 12px; }
+  #centcom-progress-preview .progress-layout { display: grid; grid-template-columns: 114px minmax(0, 1fr); align-items: center; gap: 18px; }
+  #centcom-progress-preview .score { display: grid; justify-items: center; gap: 8px; text-align: center; color: #aebccc; font-size: 12px; }
+  #centcom-progress-preview .score-ring { display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%; background: conic-gradient(#f49a46 60%, #202b36 0); }
+  #centcom-progress-preview .score-ring strong { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; background: #0d131b; color: #f49a46; font-size: 22px; }
+  #centcom-progress-preview figure { margin: 0; min-width: 0; }
+  #centcom-progress-preview figcaption { color: #aebccc; font-size: 12px; margin-bottom: 6px; }
+  #centcom-progress-preview .chart { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 6px; }
+  #centcom-progress-preview .ticks { display: flex; justify-content: space-between; color: #aebccc; font-size: 11px; }
+  #centcom-progress-preview .vertical { flex-direction: column; height: 112px; text-align: right; }
+  #centcom-progress-preview svg { display: block; width: 100%; height: 112px; }
+  #centcom-progress-preview .times { grid-column: 2; }
+  @media(max-width: 440px) { #centcom-progress-preview .progress-layout { grid-template-columns: 1fr; } }
+</style>
+<div id="centcom-progress-preview" class="viz-dotted-background">
+  <section aria-labelledby="centcom-progress-title">
+    <h2 id="centcom-progress-title">Today’s Progress</h2>
+    <div class="progress-layout">
+      <div class="score">
+        <div class="score-ring"><strong>60%</strong></div>
+        <span>60 / 100 daily budget points</span>
+      </div>
+      <figure>
+        <figcaption>Progress over time · Completed points</figcaption>
+        <div class="chart">
+          <div class="ticks vertical" aria-hidden="true"><span>100</span><span>50</span><span>0</span></div>
+          <svg viewBox="0 0 360 112" preserveAspectRatio="none" role="img" aria-label="Illustrative progress rises from zero at 8 AM to 20 at 9 AM, 40 at 11 AM and 60 at 1 PM.">
+            <path d="M0 1H360 M0 56H360 M0 111H360" fill="none" stroke="#283440" />
+            <path d="M0 111H60V89H180V67H300V45H360" fill="none" stroke="#f49a46" stroke-width="2" vector-effect="non-scaling-stroke" />
+          </svg>
+          <div class="ticks times" aria-hidden="true"><span>8 AM</span><span>10 AM</span><span>Noon</span><span>2 PM</span></div>
+        </div>
+      </figure>
+    </div>
+  </section>
+</div>

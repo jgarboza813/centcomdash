@@ -257,8 +257,9 @@ test("history snapshots, corrections, reload and delayed day responses follow th
   await page.getByLabel("View day").fill(older);
   await expect(page.getByText("Loading your day…")).toBeVisible();
   await expect(panel(page)).toHaveCount(0);
-  await page.getByLabel("View day").fill(historic);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
   release();
+  await page.getByLabel("View day").fill(historic);
   await expect(panel(page)).toContainText("Deliberate saved correction");
   await page.getByRole("button", { name: "Today", exact: true }).click();
   await expect(page.getByLabel("View day")).toHaveValue(date);

@@ -62,17 +62,19 @@ test("planning, fixed score, finalized calendar, reopen and reload", async ({
     page.getByRole("button", { name: new RegExp(date + ": No data") }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Finalize Day", exact: true }).click();
-  await expect(page.getByText("● Finalized")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen Day" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: new RegExp(date + ": 20%") }),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByText("● Finalized")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen Day" })).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: "Complete My commitment" }),
   ).toBeDisabled();
   await page.getByRole("button", { name: "Reopen Day", exact: true }).click();
-  await expect(page.getByText("○ Editable")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Finalize Day" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: new RegExp(date + ": No data") }),
   ).toBeVisible();
@@ -144,9 +146,7 @@ test("reference layout and color consistency at desktop and mobile", async ({
   await expect(
     page.getByRole("heading", { name: "Insights", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Things Sync" }),
-  ).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Things Sync" })).toBeEnabled();
   mkdirSync("artifacts/dashboard", { recursive: true });
   await page.screenshot({
     path: "artifacts/dashboard/desktop.png",
@@ -354,7 +354,7 @@ test("keyboard-only task entry, navigation and lifecycle controls", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Finalize Day", exact: true }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("● Finalized")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen Day" })).toBeVisible();
 });
 test("one hundred tasks update visibly within one second", async ({ page }) => {
   const tasks = Array.from({ length: 100 }, (_, i) => ({
@@ -378,16 +378,20 @@ test("failed finalization stays editable and exact retry succeeds", async ({
 }) => {
   await seed(page, date);
   await page.goto("/");
-  await expect(page.getByText("○ Editable")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Finalize Day" }),
+  ).toBeVisible();
   let fail = true;
   await page.route("**/api/days/" + date + "/finalize", async (route) => {
     if (fail) await route.abort();
     else await route.continue();
   });
   await page.getByRole("button", { name: "Finalize Day", exact: true }).click();
-  await expect(page.getByText("○ Editable")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Finalize Day" }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry save" })).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Retry save" }).click();
-  await expect(page.getByText("● Finalized")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen Day" })).toBeVisible();
 });

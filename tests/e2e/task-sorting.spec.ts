@@ -93,7 +93,7 @@ test("six column orders and reset preserve exact saved records with no writes or
     (await (await page.request.get(source + "/metrics")).json()).reads,
   ).toBe(0);
   await page.getByRole("button", { name: "Finalize Day", exact: true }).click();
-  await expect(page.getByText("● Finalized")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen Day" })).toBeVisible();
   const finalized = await (await page.request.get("/api/days/" + date)).json();
   await page
     .getByRole("button", { name: "Sort by Weight", exact: true })
@@ -361,7 +361,7 @@ test("failed edit saves keep sorted drafts and finalization releases the edit ca
     page.getByRole("button", { name: "Sort by Weight", exact: true }),
   ).toBeDisabled();
   await page.getByRole("button", { name: "Finalize Day", exact: true }).click();
-  await expect(page.getByText("● Finalized")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen Day" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Sort by Weight", exact: true }),
   ).toBeEnabled();

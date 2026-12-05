@@ -64,6 +64,18 @@ export function MonthlyScoreCalendar({
           </button>
         </div>
       </div>
+      <label className="date-control">
+        View day
+        <input
+          id="date-picker"
+          type="date"
+          value={selected}
+          max={today()}
+          onChange={(event) => {
+            if (event.target.value) onSelect(event.target.value);
+          }}
+        />
+      </label>
       {state === "loading" ? (
         <p role="status">Loading scores…</p>
       ) : state === "error" ? (

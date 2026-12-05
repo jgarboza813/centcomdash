@@ -145,7 +145,7 @@ test("finalized snapshots and legacy tasks retain their saved context without so
     page.locator(".task-category").filter({ hasText: "Work" }),
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Finalize Day", exact: true }).click();
-  await expect(page.getByText("● Finalized")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen Day" })).toBeVisible();
   await page.request.post(source + "/control", {
     data: { projectName: "New name" },
   });

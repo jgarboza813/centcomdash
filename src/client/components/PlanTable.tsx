@@ -241,7 +241,9 @@ export function PlanTable({
                       </button>
                     </>
                   ) : (
-                    <span>{t.title}</span>
+                    <span className="task-name" title={t.title}>
+                      {t.title}
+                    </span>
                   )}
                 </div>
                 <span className="task-category">

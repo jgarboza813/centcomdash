@@ -46,6 +46,9 @@ export default function App() {
     { entry: e, date } = h;
   const streaks = useStreaks(h.savedTick);
   const [menu, setMenu] = useState(false);
+  const [dismissedSync, setDismissedSync] = useState<Record<string, string>>(
+    {},
+  );
   const [sort, setSort] = useState<SortSelection>(null);
   const r = result(e.plan.tasks),
     score = r.scorePercent;
@@ -57,6 +60,21 @@ export default function App() {
     !!e.loadError ||
     e.plan.status === "finalized" ||
     !!e.request?.path.match(/finalize|reopen/);
+  const syncError = e.syncState.error;
+  const syncResult = e.syncState.result ?? e.things?.lastSuccessfulSync;
+  const syncFeedbackKey = syncError
+    ? `error:${syncError}`
+    : syncResult?.completedAt;
+  const showSyncFeedback =
+    syncFeedbackKey && dismissedSync[date] !== syncFeedbackKey;
+  function syncThings() {
+    setDismissedSync((previous) => {
+      const next = { ...previous };
+      delete next[date];
+      return next;
+    });
+    void h.syncThings();
+  }
   const calendar = (
     <MonthlyScoreCalendar
       selected={date}
@@ -142,7 +160,7 @@ export default function App() {
           </div>
           <div className="header-actions">
             <SyncWithThings
-              onSync={() => void h.syncThings()}
+              onSync={syncThings}
               running={e.syncState.running}
               recovery={!!e.syncState.uncertain}
               available={
@@ -185,63 +203,51 @@ export default function App() {
             </button>
           </div>
         </header>
-        <div className="day-toolbar">
-          <label className="date-control">
-            View day{" "}
-            <input
-              id="date-picker"
-              type="date"
-              value={date}
-              max={today()}
-              onChange={(ev) => {
-                if (ev.target.value) h.setDate(ev.target.value);
-              }}
-            />
-          </label>
-          <span className="lifecycle">
-            {e.plan.status === "finalized" ? "● Finalized" : "○ Editable"}
-          </span>
-          <span className="save-state" role="status">
-            {e.loading
-              ? "Loading…"
-              : e.saveError
-                ? "Save failed"
-                : e.pending || e.dirty
-                  ? "Pending…"
-                  : "Saved"}
-          </span>
-        </div>
-        {(e.syncState.error ||
-          e.syncState.result ||
-          e.things?.lastSuccessfulSync) && (
+        <span className="save-state visually-hidden" role="status">
+          {e.loading
+            ? "Loading…"
+            : e.saveError
+              ? "Save failed"
+              : e.pending || e.dirty
+                ? "Pending…"
+                : "Saved"}
+        </span>
+        {showSyncFeedback && (
           <section className="sync-feedback" aria-label="Things sync result">
-            <div role={e.syncState.error ? "alert" : "status"}>
-              {e.syncState.error ||
-                ((e.syncState.result ?? e.things?.lastSuccessfulSync) &&
-                  (() => {
-                    const r = (e.syncState.result ??
-                      e.things!.lastSuccessfulSync)!;
-                    return `${r.addedCount} added · ${r.updatedCount} updated · ${r.unresolvedCount} unresolved${r.addedCount === 0 && r.updatedCount === 0 ? " · No task changes" : ""}. Last successful sync: ${new Date(r.completedAt).toLocaleString()}`;
-                  })())}
+            <div>
+              <div role={syncError ? "alert" : "status"}>
+                {syncError ||
+                  (syncResult &&
+                    `${syncResult.addedCount} added · ${syncResult.updatedCount} updated · ${syncResult.unresolvedCount} unresolved${syncResult.addedCount === 0 && syncResult.updatedCount === 0 ? " · No task changes" : ""}. Last successful sync: ${new Date(syncResult.completedAt).toLocaleString()}`)}
+              </div>
+              {syncResult?.unresolved.map((item) => (
+                <p key={item.sourceId}>
+                  {item.title ?? "Linked task"}: {item.reason}
+                </p>
+              ))}
+              {syncError && (
+                <small>
+                  Activate Things Sync to{" "}
+                  {e.syncState.uncertain
+                    ? "check the previous result without rereading Things"
+                    : "try again"}
+                  . Last successful sync: {syncResult?.completedAt ?? "Never"}
+                </small>
+              )}
             </div>
-            {(
-              e.syncState.result ?? e.things?.lastSuccessfulSync
-            )?.unresolved.map((item) => (
-              <p key={item.sourceId}>
-                {item.title ?? "Linked task"}: {item.reason}
-              </p>
-            ))}
-            {e.syncState.error && (
-              <small>
-                Activate Things Sync to{" "}
-                {e.syncState.uncertain
-                  ? "check the previous result without rereading Things"
-                  : "try again"}
-                . Last successful sync:{" "}
-                {(e.syncState.result ?? e.things?.lastSuccessfulSync)
-                  ?.completedAt ?? "Never"}
-              </small>
-            )}
+            <button
+              type="button"
+              className="dismiss-sync-feedback"
+              aria-label="Dismiss Things sync result"
+              onClick={() =>
+                setDismissedSync((previous) => ({
+                  ...previous,
+                  [date]: syncFeedbackKey,
+                }))
+              }
+            >
+              ×
+            </button>
           </section>
         )}
         {e.saveError && (
@@ -325,22 +331,18 @@ export default function App() {
                 <section className="panel progress-panel">
                   <h2>{prefix} Progress</h2>
                   <div className="progress-body">
-                    <div>
-                      <ProgressRing score={score} large />
-                      <p>{r.completedPoints} / 100 daily budget points</p>
-                    </div>
-                    <div className="curve-slot">
-                      <span>↗</span>
-                      <p>
-                        Progress over time<small>Coming later</small>
-                      </p>
-                    </div>
+                    <ProgressRing score={score} large />
+                    <p>{r.completedPoints} / 100 daily budget points</p>
                   </div>
                   {score !== null && score > 100 && (
                     <p>Score exceeds 100% by {score - 100} points</p>
                   )}
                 </section>
-                {historic ? <PointsByCategory tasks={e.plan.tasks} /> : calendar}
+                {historic ? (
+                  <PointsByCategory tasks={e.plan.tasks} />
+                ) : (
+                  calendar
+                )}
                 <section className="panel weight-guide">
                   <h2>Weight Guide</h2>
                   <div>

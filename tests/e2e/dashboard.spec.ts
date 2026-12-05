@@ -140,7 +140,7 @@ test("reference layout and color consistency at desktop and mobile", async ({
   );
   await expect(
     page.getByRole("heading", { name: "Points by Category" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Insights", exact: true }),
   ).toBeVisible();

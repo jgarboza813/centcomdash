@@ -57,6 +57,13 @@ export default function App() {
     !!e.loadError ||
     e.plan.status === "finalized" ||
     !!e.request?.path.match(/finalize|reopen/);
+  const calendar = (
+    <MonthlyScoreCalendar
+      selected={date}
+      onSelect={h.setDate}
+      refresh={h.savedTick}
+    />
+  );
   return (
     <div className="app-shell">
       <aside className={menu ? "sidebar open" : "sidebar"}>
@@ -83,7 +90,12 @@ export default function App() {
             <button
               key={label}
               aria-label={label}
-              className={label === "Today" ? "active" : ""}
+              className={
+                label === (historic ? "History" : "Today") ? "active" : ""
+              }
+              aria-current={
+                label === (historic ? "History" : "Today") ? "page" : undefined
+              }
               disabled={["Analytics", "Categories", "Settings"].includes(label)}
               title={
                 ["Analytics", "Categories", "Settings"].includes(label)
@@ -306,11 +318,7 @@ export default function App() {
                     text="Task scheduling"
                     className="timeline"
                   />
-                  <MonthlyScoreCalendar
-                    selected={date}
-                    onSelect={h.setDate}
-                    refresh={h.savedTick}
-                  />
+                  {historic && calendar}
                 </div>
               </div>
               <div className="right-column">
@@ -332,7 +340,7 @@ export default function App() {
                     <p>Score exceeds 100% by {score - 100} points</p>
                   )}
                 </section>
-                <PointsByCategory tasks={e.plan.tasks} />
+                {historic ? <PointsByCategory tasks={e.plan.tasks} /> : calendar}
                 <section className="panel weight-guide">
                   <h2>Weight Guide</h2>
                   <div>

@@ -65,32 +65,20 @@ const allocations = (p: Page) =>
         color: e.getAttribute("data-color"),
       })),
     );
-test("ten tasks show exact planned allocation and add no chart reads", async ({
+test("today syncs and saves without showing the category chart", async ({
   page,
 }) => {
   await clear(page);
   await page.goto("/");
-  await expect(panel(page)).toContainText("No points planned");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
+  await expect(panel(page)).toHaveCount(0);
   expect(
     (await (await page.request.get(source + "/metrics")).json()).reads,
   ).toBe(0);
   await sync(page);
   await expect(page.locator(".task-row")).toHaveCount(10);
-  await expect(panel(page).getByTestId("category-total")).toHaveText("96");
-  const entries = panel(page).locator(".category-entry");
-  for (const [i, name, points, percent] of [
-    [0, "Work", 65, 68],
-    [1, "Personal", 16, 17],
-    [2, "Health", 10, 10],
-    [3, "Uncategorized", 5, 5],
-  ] as const) {
-    await expect(entries.nth(i)).toContainText(name);
-    await expect(entries.nth(i).locator(".category-values")).toHaveText(
-      `${points} pts${percent}%`,
-    );
-  }
-  const before = await allocations(page),
-    saved = await (await page.request.get(`/api/days/${date}`)).json();
+  await expect(panel(page)).toHaveCount(0);
+  const saved = await (await page.request.get(`/api/days/${date}`)).json();
   const reads = (await (await page.request.get(source + "/metrics")).json())
     .reads;
   const requests: string[] = [];
@@ -105,7 +93,6 @@ test("ten tasks show exact planned allocation and add no chart reads", async ({
         exact: true,
       })
       .click();
-  expect(await allocations(page)).toEqual(before);
   expect(requests).toEqual([]);
   expect(await (await page.request.get(`/api/days/${date}`)).json()).toEqual(
     saved,
@@ -114,11 +101,10 @@ test("ten tasks show exact planned allocation and add no chart reads", async ({
     .getByRole("checkbox", { name: "Complete Category task w0", exact: true })
     .check();
   await expect(page.locator(".save-state")).toHaveText("Saved");
-  expect(await allocations(page)).toEqual(before);
   expect(requests).toHaveLength(1);
   await page.reload();
-  await expect(panel(page).getByTestId("category-total")).toHaveText("96");
-  expect(await allocations(page)).toEqual(before);
+  await expect(page.locator(".task-row")).toHaveCount(10);
+  await expect(panel(page)).toHaveCount(0);
   expect(
     (await (await page.request.get(source + "/metrics")).json()).reads,
   ).toBe(reads);
@@ -157,7 +143,7 @@ function env(
     result: result(tasks),
   };
 }
-test("drafts, explicit category sync and failed operations remain consistent", async ({
+test("today keeps task categories through edits and explicit sync", async ({
   page,
 }) => {
   await clear(page);
@@ -167,15 +153,13 @@ test("drafts, explicit category sync and failed operations remain consistent", a
   await page.getByLabel("Task title").fill("Manual allocation");
   await page.getByLabel("Weight", { exact: true }).selectOption("L");
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(panel(page).getByTestId("category-total")).toHaveText("106", {
-    timeout: 1000,
-  });
+  await expect(page.locator(".metric strong.allocation")).toHaveText("106%");
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.getByRole("button", { name: "Edit Plan", exact: true }).click();
   await page
     .getByRole("button", { name: "Remove Manual allocation", exact: true })
     .click();
-  await expect(panel(page).getByTestId("category-total")).toHaveText("96");
+  await expect(page.locator(".metric strong.allocation")).toHaveText("96%");
   await expect(page.locator(".save-state")).toHaveText("Saved");
   let releaseSave: () => void = () => {};
   let saving = false;
@@ -193,9 +177,7 @@ test("drafts, explicit category sync and failed operations remain consistent", a
   await page
     .getByLabel("Weight for Category task w0", { exact: true })
     .selectOption("L");
-  await expect(panel(page).getByTestId("category-total")).toHaveText("86", {
-    timeout: 1000,
-  });
+  await expect(page.locator(".metric strong.allocation")).toHaveText("86%");
   await expect(page.locator(".save-state")).toHaveText("Pending…");
   await expect.poll(() => saving).toBe(true);
   releaseSave();
@@ -204,9 +186,6 @@ test("drafts, explicit category sync and failed operations remain consistent", a
   await page.getByRole("button", { name: "Retry save", exact: true }).click();
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  const oldColor = await panel(page)
-    .locator('[data-category-key="project:w"]')
-    .getAttribute("data-color");
   const moved = fixture().map((t, i) =>
     i === 0
       ? { ...t, project_category: { sourceId: "moved", name: "Moved project" } }
@@ -216,21 +195,18 @@ test("drafts, explicit category sync and failed operations remain consistent", a
   );
   await page.request.post(source + "/control", { data: { tasks: moved } });
   await sync(page);
-  await expect(panel(page)).toContainText("Renamed Work");
-  await expect(panel(page)).toContainText("Moved project");
-  await expect(panel(page).getByTestId("category-total")).toHaveText("86");
-  expect(
-    await panel(page)
-      .locator('[data-category-key="project:w"]')
-      .getAttribute("data-color"),
-  ).toBe(oldColor);
-  const before = await allocations(page);
+  await expect(
+    page.getByText("Renamed Work", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByText("Moved project", { exact: true })).toBeVisible();
+  await expect(page.locator(".metric strong.allocation")).toHaveText("86%");
   await page.request.post(source + "/control", {
     data: { tasks: moved, failure: true },
   });
   await page.getByRole("button", { name: "Things Sync", exact: true }).click();
   await expect(page.locator(".sync-feedback")).toContainText("try again");
-  expect(await allocations(page)).toEqual(before);
+  await expect(page.getByText("Moved project", { exact: true })).toBeVisible();
+  await expect(panel(page)).toHaveCount(0);
 });
 test("history snapshots, corrections, reload and delayed day responses follow the selected day", async ({
   page,
@@ -284,6 +260,9 @@ test("history snapshots, corrections, reload and delayed day responses follow th
   await page.getByLabel("View day").fill(historic);
   release();
   await expect(panel(page)).toContainText("Deliberate saved correction");
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(page.getByLabel("View day")).toHaveValue(date);
+  await expect(panel(page)).toHaveCount(0);
   expect(
     (await (await page.request.get(source + "/metrics")).json()).reads,
   ).toBe(0);
@@ -293,16 +272,18 @@ for (const width of [375, 800, 1440])
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
+    const historic = shiftDate(date, -1);
     let tasks = planTasks(100);
     let failure = false;
-    await page.route(/\/api\/days\/\d{4}-\d{2}-\d{2}$/, (r) =>
+    await page.route(`**/api/days/${historic}`, (r) =>
       r.fulfill(
         failure
           ? { status: 500, json: { error: { message: "Fixture day failure" } } }
-          : { json: env(date, tasks) },
+          : { json: env(historic, tasks) },
       ),
     );
     await page.goto("/");
+    await page.getByLabel("View day").fill(historic);
     await expect(panel(page).getByTestId("category-total")).toHaveText("100", {
       timeout: 1000,
     });
@@ -378,10 +359,12 @@ for (const width of [375, 800, 1440])
       category: t.project_category ?? { sourceId: "d", name: "Dating" },
     }));
     await page.reload();
+    await page.getByLabel("View day").fill(historic);
     await expect(panel(page).getByTestId("category-total")).toHaveText("96");
     await capture("reference");
     tasks = [{ ...planTasks(1)[0], weightPoints: 120 }];
     await page.reload();
+    await page.getByLabel("View day").fill(historic);
     await expect(panel(page).getByTestId("category-total")).toHaveText("120");
     await expect(panel(page).locator(".category-values")).toHaveText(
       "120 pts100%",
@@ -389,6 +372,7 @@ for (const width of [375, 800, 1440])
     await capture("single");
     tasks = [];
     await page.reload();
+    await page.getByLabel("View day").fill(historic);
     await expect(panel(page)).toContainText("No points planned");
     await expect(panel(page).locator("svg")).toHaveCount(0);
     await capture("empty");
@@ -398,6 +382,7 @@ for (const width of [375, 800, 1440])
     ]) {
       tasks = [invalid];
       await page.reload();
+      await page.getByLabel("View day").fill(historic);
       await expect(panel(page)).toContainText("Category breakdown unavailable");
       await expect(
         page.getByRole("button", { name: "Edit Plan", exact: true }),
@@ -408,10 +393,12 @@ for (const width of [375, 800, 1440])
       { ...planTasks(1)[0], id: "another", weightPoints: 1e308 },
     ];
     await page.reload();
+    await page.getByLabel("View day").fill(historic);
     await expect(panel(page)).toContainText("Category breakdown unavailable");
     await capture("unavailable");
     failure = true;
     await page.reload();
+    await page.getByLabel("View day").fill(historic);
     await expect(page.getByText("Could not load this day.")).toBeVisible();
     await expect(panel(page)).toHaveCount(0);
     failure = false;

@@ -134,7 +134,7 @@ date and failure; Retry restores fresh data without blocking task controls. See
 
 ### Points by Category
 
-The donut and full legend show **planned points** for the selected displayed day, using the saved
+When viewing a past date, the donut and full legend show **planned points** using the saved
 project labels beneath tasks. Every assigned point counts, completed or not. Category shares use
 actual planned points: Work 65 out of 96 displays 68%; a 120-point plan remains 120. These shares
 are separate from the day's completion score, which keeps its fixed 100-point budget.

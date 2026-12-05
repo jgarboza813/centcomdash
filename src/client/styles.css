@@ -574,6 +574,9 @@ header p {
   grid-template-columns: minmax(0, 1fr) minmax(210px, 1fr);
   gap: 14px;
 }
+.lower-left > :only-child {
+  grid-column: 1 / -1;
+}
 .timeline {
   min-height: 290px;
 }
@@ -903,7 +906,8 @@ footer {
   .progress-panel {
     order: 2;
   }
-  .category-breakdown-panel {
+  .category-breakdown-panel,
+  .right-column > .calendar-panel {
     order: 3;
   }
   .weight-guide {
